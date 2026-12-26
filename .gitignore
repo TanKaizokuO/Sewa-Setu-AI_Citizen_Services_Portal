@@ -45,3 +45,6 @@ next-env.d.ts
 __pycache__/
 Thumbs.db
 !.env.example
+
+# Kept on this computer only
+/docs/Sewa_Setu_Pitch_Video_Guide.pdf
