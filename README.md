@@ -231,3 +231,7 @@ src/app/                pages (citizen, officer, admin) and API route handlers
 Made for the **Sewa Setu hackathon** · Prototype only, not affiliated with the Government of Chhattisgarh.
 
 </div>
+
+## License
+
+[MIT](LICENSE).
