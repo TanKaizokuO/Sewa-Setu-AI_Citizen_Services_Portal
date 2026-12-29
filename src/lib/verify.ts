@@ -72,6 +72,8 @@ export async function verifyDocument(input: {
   }
 }
 
+const STATUSES: VerificationCheck["status"][] = ["match", "partial", "mismatch", "missing"];
+
 const isUnknown = (t: string) => /^\s*<unknown>\s*$/i.test(t);
 
 /**
@@ -171,13 +173,17 @@ CHECKS: ${JSON.stringify(toCheck)}`,
       label: v.label.en,
       expected: form[v.formField] ?? "",
       found: typeof c?.found === "string" ? c.found : (data.extracted?.[v.extracted] ?? null),
-      status: c?.status ?? "missing",
+      status: c && STATUSES.includes(c.status) ? c.status : "missing",
       confidence: clamp01(c?.confidence ?? 0.5),
       reason: c?.reason ?? "Field not evaluated by the model.",
     };
+    if (!check.expected.trim() && check.status !== "missing") {
+      check.status = "missing";
+      check.reason = `The form has no ${v.label.en.toLowerCase()} to compare with this document.`;
+    }
     // Grounding guard: a value the model reports must actually be in the OCR text,
     // so a misread document can never "match" by echoing the form back.
-    if (check.status !== "missing" && v.formField !== "dob" && !grounded([c?.evidence, check.found], ocrText)) {
+    if (check.status !== "missing" && v.formField !== "dob" && !grounded(c?.evidence, check.found, ocrText)) {
       check.status = "missing";
       check.confidence = 0.5;
       check.reason = `Could not read the ${v.label.en.toLowerCase()} clearly on this document; please retake the photo, or the officer will check it.`;
@@ -185,8 +191,9 @@ CHECKS: ${JSON.stringify(toCheck)}`,
     // Deterministic guard for dates: never trust the model over exact comparison.
     if (v.formField === "dob") {
       const a = normDate(check.expected);
-      const b = normDate(data.extracted?.dob ?? check.found ?? "");
-      if (b && !ocrDates(ocrText).has(b)) {
+      const b = normDate(data.extracted?.dob ?? "") ?? normDate(check.found ?? "");
+      // No readable date, or one the document does not print: nothing was verified
+      if (b ? !ocrDates(ocrText).has(b) : check.status !== "missing") {
         check.status = "missing";
         check.found = null;
         check.confidence = 0.5;
@@ -261,15 +268,21 @@ export function similarity(a: string, b: string) {
   return 1 - levenshtein(x, y) / Math.max(x.length, y.length);
 }
 
-/** Every word of the value (from the model's evidence or its reading) must appear, allowing for OCR noise, in the OCR text. */
-function grounded(values: (string | null | undefined)[], ocrText: string) {
+/**
+ * Every word of the model's reading must appear, allowing for OCR noise, in the OCR text. The one exception is a
+ * value transliterated from Devanagari, which code cannot compare: there the quoted Devanagari evidence must appear.
+ */
+function grounded(evidence: string | null | undefined, found: string | null, ocrText: string) {
   const latin = (s: string) => s.toLowerCase().match(/[a-z]{3,}/g) ?? [];
   const deva = (s: string) => s.match(/[\u0900-\u097F]{2,}/g) ?? [];
   const ocrLatin = latin(ocrText);
   const ocrDeva = deva(ocrText);
   const present = (words: string[], pool: string[], min: number) =>
     words.length > 0 && words.every((w) => pool.some((p) => ratio(w, p) >= min));
-  return values.some((v) => v && (present(latin(v), ocrLatin, 0.75) || present(deva(v), ocrDeva, 0.6)));
+  const inText = (v: string) => present(latin(v), ocrLatin, 0.75) || present(deva(v), ocrDeva, 0.6);
+  if (found && inText(found)) return true;
+  if (!evidence || !inText(evidence)) return false;
+  return !found || deva(evidence).length > 0;
 }
 
 /** Character-level similarity of two strings in any script (1 = identical). */
