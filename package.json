@@ -8,9 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "tsx --env-file=.env scripts/seed.mts",
-    "db:push": "drizzle-kit push --force",
     "test": "vitest run",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

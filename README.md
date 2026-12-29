@@ -180,10 +180,22 @@ flowchart LR
 pnpm install
 cp .env.example .env          # add NVIDIA_API_KEY and SESSION_SECRET; DATABASE_URL points to the Docker DB
 docker compose up -d          # Postgres 17 on localhost:5433
-pnpm db:push                  # create tables
+pnpm db:migrate               # create tables from the committed migrations in drizzle/
 pnpm seed                     # 3 personas, 3 officers, ~90 days of history, grievances
 pnpm dev                      # http://localhost:3000
 ```
+
+### Database changes
+
+Edit `src/db/schema.ts`, run `pnpm db:generate`, review the SQL it writes to `drizzle/`, and commit it. Run `pnpm db:migrate` wherever the app is deployed, before the new code goes live.
+
+**A database created by the old `drizzle-kit push`** already has the tables, so the first migration would fail with `relation "applications" already exists`. Do this once:
+
+1. `pnpm exec drizzle-kit push` (no `--force`) must report `No changes detected`. If it wants to change anything, stop and look at the difference first.
+2. `psql "$DATABASE_URL" -f scripts/baseline-push-database.sql`
+3. `pnpm db:migrate`
+
+For throwaway demo data you can instead start from an empty database (`docker compose down -v`), then migrate and seed.
 
 > [!IMPORTANT]
 > **Deploying:** set `SESSION_SECRET` (at least 32 characters, `openssl rand -hex 32`) in the host's environment **before** deploying. Without it every page fails with an error naming the variable. Login itself is still a demo: anyone can pick any persona or officer role, so the signature only stops the cookie being forged or edited.
@@ -202,6 +214,8 @@ src/lib/risk.ts         explainable SLA-breach risk
 src/lib/analytics.ts    KPIs, forecast, district breach rates, hotspots
 src/lib/image-client.ts browser-side compression, blur check, hashing, Tesseract
 src/db/                 Drizzle schema + deterministic seed
+drizzle/                SQL migrations generated from the schema
+tests/                  session cookie and document-check tests (pnpm test)
 src/app/                pages (citizen, officer, admin) and API route handlers
 ```
 
