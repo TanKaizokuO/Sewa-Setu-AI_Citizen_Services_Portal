@@ -28,6 +28,7 @@ export default async function OfficerQueue() {
     }))
     .sort((x, y) => y.risk.score - x.risk.score);
 
+  const now = new Date().getTime();
   const high = queue.filter((q) => q.risk.level === "high").length;
   const clear = queue.filter((q) => q.a.aiSummary?.verdict === "clear").length;
   const live = queue.filter((q) => !q.a.isSeed).length;
@@ -64,7 +65,7 @@ export default async function OfficerQueue() {
           <tbody className="divide-y">
             {queue.map(({ a, risk }) => {
               const s = getService(a.serviceSlug)!;
-              const daysLeft = Math.ceil((a.slaDueAt.getTime() - Date.now()) / 86400000);
+              const daysLeft = Math.ceil((a.slaDueAt.getTime() - now) / 86400000);
               const v = a.aiSummary?.verdict;
               return (
                 <tr key={a.id} className={`hover:bg-muted/30 ${!a.isSeed ? "bg-primary/[0.03]" : ""}`}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 // Browser Web Speech API (no server, no key). Works in Chrome/Edge incl. Android.
 type SR = {
@@ -14,18 +14,19 @@ type SR = {
   onerror: (e: { error: string }) => void;
 };
 
+const noSubscribe = () => () => {};
+const hasSpeechRecognition = () => "SpeechRecognition" in window || "webkitSpeechRecognition" in window;
+
 export function useSpeechInput(lang: "hi" | "en", onFinal: (text: string) => void) {
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
-  const [supported, setSupported] = useState(false);
+  // false during server render, the real answer once in the browser
+  const supported = useSyncExternalStore(noSubscribe, hasSpeechRecognition, () => false);
   const recRef = useRef<SR | null>(null);
   const cb = useRef(onFinal);
-  cb.current = onFinal;
-
   useEffect(() => {
-    const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
-    setSupported(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
-  }, []);
+    cb.current = onFinal;
+  });
 
   const start = useCallback(() => {
     const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
