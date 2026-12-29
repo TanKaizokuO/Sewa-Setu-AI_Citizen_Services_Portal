@@ -178,12 +178,15 @@ flowchart LR
 
 ```bash
 pnpm install
-cp .env.example .env          # add NVIDIA_API_KEY; DATABASE_URL points to the Docker DB
+cp .env.example .env          # add NVIDIA_API_KEY and SESSION_SECRET; DATABASE_URL points to the Docker DB
 docker compose up -d          # Postgres 17 on localhost:5433
 pnpm db:push                  # create tables
 pnpm seed                     # 3 personas, 3 officers, ~90 days of history, grievances
 pnpm dev                      # http://localhost:3000
 ```
+
+> [!IMPORTANT]
+> **Deploying:** set `SESSION_SECRET` (at least 32 characters, `openssl rand -hex 32`) in the host's environment **before** deploying. Without it every page fails with an error naming the variable. Login itself is still a demo: anyone can pick any persona or officer role, so the signature only stops the cookie being forged or edited.
 
 Demo documents are in [`public/demo-docs/`](public/demo-docs) (regenerate with `python scripts/make_demo_docs.py`). `scripts/dev/e2e.mts` runs the full citizen → Patwari → Tehsildar flow against a running server.
 
