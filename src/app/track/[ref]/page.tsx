@@ -22,7 +22,7 @@ export default async function TrackPage({ params, searchParams }: PageProps<"/tr
   const [citizen] = app.citizenId ? await db.select().from(citizens).where(eq(citizens.id, app.citizenId)) : [];
 
   const done = app.status === "approved" || app.status === "rejected";
-  const msLeft = app.slaDueAt.getTime() - Date.now();
+  const msLeft = app.slaDueAt.getTime() - new Date().getTime();
   const daysLeft = Math.ceil(msLeft / 86400000);
   const pIdx = progressIndex(app.status);
   const steps = [

@@ -18,6 +18,7 @@ export default async function GrievanceInbox() {
   if (!(await currentOfficer())) redirect("/login");
   const { tt } = await getT();
   const rows = await db.select().from(grievances).where(ne(grievances.status, "resolved")).orderBy(PRIORITY_ORDER, desc(grievances.createdAt)).limit(60);
+  const now = new Date().getTime();
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
       <LiveRefresh value={String(rows[0]?.id ?? 0)} interval={5000} />
@@ -46,7 +47,7 @@ export default async function GrievanceInbox() {
                 </td>
                 <td className="px-4 py-3 text-xs">{g.department}</td>
                 <td className="px-4 py-3 text-xs">{g.district}</td>
-                <td className="px-4 py-3 text-xs">{Math.floor((Date.now() - g.createdAt.getTime()) / 86400000)}d</td>
+                <td className="px-4 py-3 text-xs">{Math.floor((now - g.createdAt.getTime()) / 86400000)}d</td>
                 <td className="px-4 py-3 text-right"><ResolveButton id={g.id} /></td>
               </tr>
             ))}
